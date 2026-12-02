@@ -164,7 +164,8 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="ProblemOne.cpp" />
+    <ClCompile Include="FirstAttempt.cpp" />
+    <ClCompile Include="SecondAttempt.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="samples.txt" />

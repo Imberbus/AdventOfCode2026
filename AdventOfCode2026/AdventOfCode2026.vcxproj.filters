@@ -15,7 +15,10 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="ProblemOne.cpp">
+    <ClCompile Include="FirstAttempt.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SecondAttempt.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
