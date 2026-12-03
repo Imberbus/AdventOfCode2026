@@ -4,7 +4,10 @@
 #include <vector>
 #include <string>
 #include <optional>
+#include <map>
+#include <algorithm>
 
+constexpr int QUESTION_NUMBER = 2;
 namespace Waypoints {
 	enum way {
 		red,
@@ -39,6 +42,9 @@ namespace Waypoints {
 		}
 		return std::nullopt;
 	}
+	char getFromWaypoint(way w) {
+		return letters[w];
+	}
 }
 
 int computeCompletePath(Waypoints::way startPoint, const std::string& content, int startIndex) {
@@ -56,6 +62,12 @@ int computeCompletePath(Waypoints::way startPoint, const std::string& content, i
 	}
 
 	return distance;
+}
+
+void appendWaypointNTime(std::string& path, int n, Waypoints::way w) {
+	for (size_t i = 0; i < n; i++) {
+		path += Waypoints::getFromWaypoint(w);
+	}
 }
 
 int main()
@@ -78,14 +90,67 @@ int main()
 		return 1;
 	}
 
+	if (QUESTION_NUMBER == 1) {
+		try {
+			int totalDistance{ computeCompletePath(Waypoints::way::red, content, 0) };
+			std::cout << totalDistance;
+			std::cin.get();
+		}
+		catch (std::string err) {
+			std::cout << err;
+		}
+	}
+
+
+
+	//the idea for the second part of the problem is the following : 
+	//count each occurence of each letter
+	//given that we start on R waypoint, to maximize distance, we should use the same waypoint as much as possible
+	//then when we exhaust all of the use of said letter, we should move back, given that the longest path from any waypoint Wn
+	//is to go from Wn, to Wn, then to Wn-1, Wn-2 and so on.
+
+	//Step 1 : count
+	std::map<Waypoints::way, int> occurencePerWaypoint{};
+	for (size_t i = 0; i < content.size(); i++) {
+		auto w = Waypoints::getFromChar(content[i]);
+		if (!w) {
+			throw "invalid input";
+		}
+		auto it{ occurencePerWaypoint.find(w.value()) };
+		if (it != occurencePerWaypoint.end()) {
+			it->second++;
+		}
+		else {
+			occurencePerWaypoint.insert({ w.value(), 1 });
+		}
+	}
+
+	//Step 2 : sort by key edit: nvm map is providing that by default
+
+	//Step 3 (dumb version) : write the string , then pass it to computeCompletePath
+	std::string maximizedPath{};
+	//3.1 start from 0
+
+	auto it = occurencePerWaypoint.find(Waypoints::waypoints[0]);
+	if (it != occurencePerWaypoint.end()) {
+		appendWaypointNTime(maximizedPath, it->second, it->first);
+	}
+
+	for (size_t y = Waypoints::violet; y > 0; y--) {
+		auto currEntry{ occurencePerWaypoint[Waypoints::waypoints[y]] };
+		appendWaypointNTime(maximizedPath, currEntry, Waypoints::waypoints[y]);
+	}
+
 	try {
-		int totalDistance{ computeCompletePath(Waypoints::way::red, content, 0) };
-		std::cout << totalDistance;
+		int maximized{ computeCompletePath(Waypoints::way::red, maximizedPath, 0) };
+		std::cout << "Maximized path length is " << maximized << '\n';
+		std::cout << "Maximized path is : " << maximizedPath;
 		std::cin.get();
 	}
 	catch (std::string err) {
 		std::cout << err;
 	}
-	
+
+	//Step3 (smart version) : compute distance from the map directly -> could be done in one equation
 
 }
