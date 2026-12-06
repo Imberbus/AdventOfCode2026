@@ -148,6 +148,10 @@
     <Text Include="sample2sq1.txt" />
     <Text Include="sample30sq.txt" />
     <Text Include="sample5sq.txt" />
+    <Text Include="samplesq6.txt" />
+    <Text Include="sq5.txt" />
+    <Text Include="square_full_196.txt" />
+    <Text Include="tilted_sq.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

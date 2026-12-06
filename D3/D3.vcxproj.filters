@@ -38,5 +38,17 @@
     <Text Include="sample30sq.txt">
       <Filter>Resource Files</Filter>
     </Text>
+    <Text Include="tilted_sq.txt">
+      <Filter>Resource Files</Filter>
+    </Text>
+    <Text Include="square_full_196.txt">
+      <Filter>Resource Files</Filter>
+    </Text>
+    <Text Include="samplesq6.txt">
+      <Filter>Resource Files</Filter>
+    </Text>
+    <Text Include="sq5.txt">
+      <Filter>Resource Files</Filter>
+    </Text>
   </ItemGroup>
 </Project>

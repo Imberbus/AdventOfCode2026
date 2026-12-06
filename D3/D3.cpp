@@ -8,81 +8,208 @@
 #include <set>
 #include <cmath>
 #include <tuple>
+#include <map>
+#include <cassert>
 
 constexpr char GROUND{ '.' };
 constexpr char TREE{ '#' };
+using Coord = std::pair<int, int>;
 
-inline bool isTree(char c) {
+constexpr inline bool isTree(char c) {
 	return c == TREE;
 }
 
-inline bool isGround(char c) {
-	return c == GROUND;
-}
-
-int distance(const std::pair<int, int>& a, const std::pair<int, int>& b) {
-	return static_cast<int>(
-		std::sqrt(
+int distance(const Coord& a, const Coord& b) {
+	return
+		static_cast<int>(std::sqrt(
 			std::pow(b.first - a.first, 2) +
 			std::pow(b.second - a.second, 2)
-		)
-		);
+		));
 }
 
+double distanceDouble(const Coord& a, const Coord& b) {
+	return std::sqrt(
+		std::pow(b.first - a.first, 2) +
+		std::pow(b.second - a.second, 2)
+	);
+}
+
+bool areEquidistant(const Coord& a, const Coord& b, const Coord& c) {
+	return distanceDouble(a, b) == distanceDouble(a, c);
+}
 
 class Square {
 private:
-	std::pair<int, int> m_firstPoint;
-	int m_sideLength;
+	Coord m_firstPoint;
+	Coord m_secondPoint;
+	Coord m_thirdPoint;
+	Coord m_fourthPoint;
+	double m_sideLength;
 
 public:
-	Square(const std::pair<int, int>& pos, int sideLength) : m_firstPoint{ pos }, m_sideLength{ sideLength } {
+	Square(const Coord& pos, const Coord& pos2, const Coord& pos3, const Coord& pos4, double sideLength) : m_firstPoint{ pos }, m_secondPoint{ pos2 }, m_thirdPoint{ pos3 }, m_fourthPoint{ pos4 }, m_sideLength{ sideLength } {
 
 	}
 
-	const std::pair<int, int>& getPoint() const {
+	const Coord& getPoint() const {
 		return m_firstPoint;
 	}
 
-	const int getSideLength() const {
+	const Coord& getPoint2() const {
+		return m_secondPoint;
+	}
+
+
+	const Coord& getPoint3() const {
+		return m_thirdPoint;
+	}
+
+	const Coord& getPoint4() const {
+		return m_fourthPoint;
+	}
+
+	const double getSideLength() const {
 		return m_sideLength;
 	}
 };
 
-bool isValid(const std::pair<int, int> point, const std::vector<std::string>& grid) {
-	return point.first < grid[0].length() && point.second < grid.size();
-}
-
-bool isSquare(std::pair<int, int>& p1, std::pair<int, int>& p2, std::vector < std::pair<int, int>>& allTrees, const std::vector<std::string>& grid) {
-	//start by calculating the side length
-	int length{ distance(p1, p2) };
-
-	//then check if coordinates would endup within bounds
-
-	std::pair<int, int> p3{ p1.first + length, p1.second };
-	std::pair<int, int> p4{ p1.first + length, p1.second + length };
-	
-	if (!isValid(p3, grid) || !isValid(p4, grid)) {
-		return false;
-	}
-
-	//finally check if calculated coordinates from first two + side length is actually a tree
-	return isTree(grid[p3.first][p3.second]) && isTree(grid[p4.first][p4.second]);
-}
-
 struct SquareComparator {
 	bool operator() (const Square& first, const Square& other) const
 	{
-		return std::make_tuple(first.getPoint().first, first.getPoint().second, first.getSideLength()) < std::make_tuple(other.getPoint().first, other.getPoint().second, other.getSideLength());
+		return std::make_tuple(first.getPoint().first, first.getPoint().second,
+			first.getPoint2().first, first.getPoint2().second,
+			first.getPoint3().first, first.getPoint3().second,
+			first.getPoint4().first, first.getPoint4().second,
+			first.getSideLength()) < std::make_tuple(other.getPoint().first, other.getPoint().second,
+				other.getPoint2().first, other.getPoint2().second,
+				other.getPoint3().first, other.getPoint3().second,
+				other.getPoint4().first, other.getPoint4().second,
+				other.getSideLength());
 	}
 };
+
+bool isPerpendicular(const Coord& p1, const Coord& p2, const Coord& p3) {
+	Coord p1p2{ p2.first - p1.first, p2.second - p1.second };
+	Coord p1p3{ p3.first - p1.first, p3.second - p1.second };
+	int scalar = (p1p3.first * p1p2.first) + (p1p3.second * p1p2.second);
+	if (scalar == 0) {
+		return true;
+	}
+	return false;
+}
+
+void isSquare2(const Coord& p1, const Coord& p2, const Coord& p3, double sideLength, const std::map<double, std::vector<Coord>>& treesByDistance, std::set<Square, SquareComparator>& squares) {
+
+	if (!isPerpendicular(p1, p2, p3)) {
+		return;
+	}
+
+	double distanceOf4th{ std::sqrt(std::pow(sideLength, 2) + std::pow(sideLength, 2)) }; //pythagora theorem
+	auto it{ treesByDistance.find(distanceOf4th) };
+	if (it == treesByDistance.end()) {
+		return; //no trees at search theoretical distance
+	}
+
+	auto& possibleTrees{ it->second };
+	for (const Coord& tree : possibleTrees) {
+		//if (isPerpendicular(p2, tree, p3)) {//somehow its fucked up
+		if (areEquidistant(tree, p2, p3)) {
+			//return true;
+			squares.insert({ p1, p2, p3, tree, sideLength });
+		}
+	}
+	return;
+}
+
+void getSquaresQ2(const std::vector<Coord>& treePosList, std::set<Square, SquareComparator>& squares) {
+	//step 1 compute distances and store em in a map
+	int squareCount{};
+	for (size_t i = 0; i < treePosList.size(); i++) {
+		std::map<double, std::vector<Coord>> posByDistanceFromTree{};
+		Coord currentTree{ treePosList[i] };
+		for (size_t y = i + 1; y < treePosList.size(); y++) {
+			double d{ distanceDouble(currentTree, treePosList[y]) };
+			auto it{ posByDistanceFromTree.find(d) };
+			if (it == posByDistanceFromTree.end()) {
+				posByDistanceFromTree.insert({ d,  { treePosList[y] } });
+			}
+			else {
+				it->second.push_back(treePosList[y]);
+			}
+		}
+
+		for (auto& entry : posByDistanceFromTree) {
+			if (entry.second.size() < 2) { //with only 1 equidistant tree, it cant form a square, move on
+				continue;
+			}
+
+			for (size_t i = 0; i < entry.second.size() - 1; i++) {
+				for (size_t y = i + 1; y < entry.second.size(); y++) {
+					isSquare2(currentTree, entry.second[i], entry.second[y], entry.first, posByDistanceFromTree, squares);
+				}
+			}
+
+		}
+	}
+}
+
+Coord rotateBy90Clockwise(const Coord& v) {
+	return {-v.second, v.first};
+}
+
+bool treeExists(const Coord& t, const std::vector<Coord>& treePosList) {
+	for (const Coord& tree : treePosList) {
+		if (tree == t) {
+			return true;
+		}
+	}
+	return false;
+}
+
+inline bool isInvalid(const Coord& c, size_t xAxis, size_t yAxis) {
+	return c.first < 0 || c.second < 0 || c.first > xAxis || c.second > yAxis;
+}
+
+int countSquareV2(const std::vector<Coord>& treePosList, size_t xAxis, size_t yAxis) {
+	int squareCount{};
+	std::set<Square, SquareComparator> dbg{};
+	for (size_t i = 0; i < treePosList.size(); i++) {
+		auto& tree{ treePosList[i] };
+		for (size_t y = i + 1; y < treePosList.size(); y++) {
+			auto& otherTree{ treePosList[y] };
+
+			Coord vec{otherTree.first - tree.first, otherTree.second - tree.second};
+			Coord rotateVec{ rotateBy90Clockwise(vec)}; //all the same as rotating by 90°
+			
+			Coord targetCoord{ otherTree.first + rotateVec.first, otherTree.second + rotateVec.second };
+			//grid coordinate cannot be negative
+			if (isInvalid(targetCoord, xAxis, yAxis)) {
+				continue;
+			}
+
+			Coord secondRotation{rotateBy90Clockwise(rotateVec)};//rotate another time
+			Coord targetCoord2{ targetCoord.first + secondRotation.first, targetCoord.second + secondRotation.second };
+			if (isInvalid(targetCoord2, xAxis, yAxis)) {
+				continue;
+			}
+
+			if (treeExists(targetCoord, treePosList) && treeExists(targetCoord2, treePosList)) {
+				squareCount += 1;
+				dbg.insert({ tree, otherTree, targetCoord, targetCoord2, distanceDouble(tree,otherTree) });
+			}
+
+		}
+	}
+	return static_cast<int>(dbg.size() / 2) ; //every square gets counted twice somehow
+}
 
 int main()
 {
 	std::ifstream file{ "real_input.txt" };
 	std::string tmp{};
 	std::vector<std::string> grid{};
-	std::vector<std::pair<int, int>> treePosList{};
+	std::vector<Coord> treePosList{};
+	std::set<Square, SquareComparator> squares{};
 
 	while (std::getline(file, tmp)) {
 		grid.push_back(tmp);
@@ -99,34 +226,16 @@ int main()
 
 	for (size_t y = 0; y < yAxis; y++) {
 		for (size_t x = 0; x < xAxis; x++) {
-			if (isTree(grid[x][y])) {
+			if (isTree(grid[y][x])) {
 				treePosList.push_back({ x,y });
 			}
 		}
 	}
-	std::set<Square, SquareComparator> squares{}; //that is a nasty hack but my logic is flawed and I'm too tired to fix it. I would just like for it to work for now
-	//step two for each tree, look for another aligned tree
-	for (size_t i = 0; i < treePosList.size(); i++) {
-		auto pos{ treePosList[i] };
-		//the inner loops begins at i because we already checked all the previous tress with all next trees if that makes sense
-		//so we dont need to check again in the inner loop for another square involving all trees from 0 to i
-		for (size_t y = i + 1; y < treePosList.size(); y++) {
-			auto otherPos{ treePosList[y] };
-			if (pos.first != otherPos.first
-				//&& pos.second != pos.second EDIT : my guess is that I could probably only check for X axis alignment
-				) {
-				//for two trees to have a chance to be a square, they have to be aligned on at least one axis
-				continue;
-			}
+	//getSquaresQ2(treePosList, squares);
 
-			if (isSquare(pos, otherPos, treePosList, grid)) {
-				squares.insert({ pos, distance(pos, otherPos) });
-			}
+	int squareCount{ countSquareV2(treePosList, xAxis, yAxis) };
 
 
-		}
-	}
-
-	std::cout << "Found " << squares.size() << " squares on the map !\n";
+	std::cout << "Found " << squareCount << " squares on the map !\n";
 	return 0;
 }
