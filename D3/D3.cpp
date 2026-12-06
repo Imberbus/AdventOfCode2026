@@ -10,6 +10,8 @@
 #include <tuple>
 #include <map>
 #include <cassert>
+#include <array>
+#include <algorithm>
 
 constexpr char GROUND{ '.' };
 constexpr char TREE{ '#' };
@@ -167,7 +169,7 @@ bool treeExists(const Coord& t, const std::vector<Coord>& treePosList) {
 }
 
 inline bool isInvalid(const Coord& c, size_t xAxis, size_t yAxis) {
-	return c.first < 0 || c.second < 0 || c.first > xAxis || c.second > yAxis;
+	return c.first < 0 || c.second < 0 || c.first > xAxis-1 || c.second > yAxis-1;
 }
 
 int countSquareV2(const std::vector<Coord>& treePosList, size_t xAxis, size_t yAxis) {
@@ -194,13 +196,14 @@ int countSquareV2(const std::vector<Coord>& treePosList, size_t xAxis, size_t yA
 			}
 
 			if (treeExists(targetCoord, treePosList) && treeExists(targetCoord2, treePosList)) {
-				squareCount += 1;
-				dbg.insert({ tree, otherTree, targetCoord, targetCoord2, distanceDouble(tree,otherTree) });
+				std::array<Coord, 4> points {tree, otherTree, targetCoord, targetCoord2};
+				std::sort(points.begin(), points.end());
+				dbg.insert({ points[0], points[1], points[2], points[3], distanceDouble(tree,otherTree)});
 			}
 
 		}
 	}
-	return static_cast<int>(dbg.size() / 2) ; //every square gets counted twice somehow
+	return static_cast<int>(dbg.size()) ;
 }
 
 int main()
